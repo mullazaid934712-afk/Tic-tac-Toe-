@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Tic Tac Toe</title>
+    <style>
+        body {
+            margin: 0; padding: 0; box-sizing: border-box;
+            background: #181f2d;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            min-height: 100vh; color: #fff;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        .container {
+            width: 100vw; min-height: 100vh;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+        }
+        .start-page, .game-page, .result-page {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .show {
+            display: flex !important;
+        }
+        .start-btn {
+            background: #25406b; color: #fff; border: none;
+            padding: 18px 38px; font-size: 1.4em; border-radius: 999px;
+            margin: 24px 0; cursor: pointer; box-shadow: 2px 6px 15px #10172255;
+            transition: background 0.2s;
+        }
+        .start-btn:active {
+            background: #112233;
+        }
+        .info-bar {
+            display: flex; flex-direction: row;
+            justify-content: space-between; align-items: center;
+            width: 300px; max-width: 96vw;
+            margin: 18px 0 14px 0;
+            background: #242c3a;
+            border-radius: 12px;
+            padding: 10px 22px;
+            font-size: 1.14em;
+            box-shadow: 0 2px 10px #050b1555;
+        }
+        .player-label {
+            font-weight: bold; opacity: 0.7;
+        }
+        .player-x { color: #ff415e; }
+        .player-o { color: #2bb5fe; }
+        .tic-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 65px);
+            grid-template-rows: repeat(3, 65px);
+            gap: 10px;
+            background: #22283a;
+            padding: 14px;
+            border-radius: 17px;
+            box-shadow: 0 2px 16px #20283066;
+            margin-bottom: 15px;
+        }
+        .cell {
+            width: 65px; height: 65px;
+            background: #28304b; border-radius: 13px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.6em; font-weight: 600;
+            color: #fff; cursor: pointer; user-select: none; 
+            box-shadow: 0 1px 6px #2b3c5066;
+            transition: background 0.14s, transform 0.14s;
+        }
+        .cell.x { color: #ff415e; }
+        .cell.o { color: #2bb5fe; }
+        .cell:active { background: #404a66; transform: scale(0.96);}
+        .score-bar {
+            font-size: 1em; opacity: 0.8;
+            margin-bottom: 13px;
+        }
+        .result-page h2 {
+            margin-bottom: 24px; color: #fff;
+        }
+        .reset-btn {
+            background: #2bb5fe; color: #fff;
+            border: none; border-radius: 7px;
+            padding: 10px 32px; font-size: 1.1em;
+            box-shadow: 0 1px 7px #1c526e44;
+            cursor: pointer; margin-top: 19px;
+        }
+        @media (max-width: 420px) {
+            .tic-grid, .info-bar { width: 97vw; max-width: 97vw;}
+            .tic-grid { grid-template-columns: repeat(3, 23vw); grid-template-rows: repeat(3, 23vw); }
+            .cell { width: 23vw; height: 23vw; font-size: 2.0em;}
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Home / Start Page -->
+    <div class="start-page show">
+        <h2>Tic Tac Toe</h2>
+        <button class="start-btn">Start Game</button>
+    </div>
+    <!-- Game Page -->
+    <div class="game-page">
+        <div class="info-bar">
+            <span class="player-label player-x">Computer (X)</span>
+            <span>vs</span>
+            <span class="player-label player-o">You (O)</span>
+        </div>
+        <div class="score-bar" id="score"></div>
+        <div class="tic-grid">
+            <div class="cell" data-i="0"></div>
+            <div class="cell" data-i="1"></div>
+            <div class="cell" data-i="2"></div>
+            <div class="cell" data-i="3"></div>
+            <div class="cell" data-i="4"></div>
+            <div class="cell" data-i="5"></div>
+            <div class="cell" data-i="6"></div>
+            <div class="cell" data-i="7"></div>
+            <div class="cell" data-i="8"></div>
+        </div>
+    </div>
+    <!-- Result Page -->
+    <div class="result-page">
+        <h2 id="result-text"></h2>
+        <button class="reset-btn">Play Again</button>
+    </div>
+</div>
+<script>
+    // Game State
+    let board = ["","","","","","","","",""];
+    let turn = "O"; // Your move first
+    let gameover = false;
+    let X = "X", O = "O";
+    let moves = 0;
+
+    // Elements
+    const startPage = document.querySelector('.start-page');
+    const startBtn = document.querySelector('.start-btn');
+    const gamePage = document.querySelector('.game-page');
+    const resultPage = document.querySelector('.result-page');
+    const resetBtn = document.querySelector('.reset-btn');
+    const cells = document.querySelectorAll('.cell');
+    const resultText = document.getElementById('result-text');
+    const scoreBar = document.getElementById('score');
+
+    // Show/hide pages
+    function showPage(page) {
+        startPage.classList.remove('show');
+        gamePage.classList.remove('show');
+        resultPage.classList.remove('show');
+        page.classList.add('show');
+    }
+
+    function resetGame() {
+        board = ["","","","","","","","",""];
+        gameover = false;
+        moves = 0;
+        turn = "O"; // Player always starts
+        cells.forEach(cell => {
+            cell.textContent = "";
+            cell.classList.remove("x","o");
+        });
+        scoreBar.textContent = "";
+    }
+
+    // Winning Combinations
+    const wins = [
+      [0,1,2], [3,4,5], [6,7,8], // Rows
+      [0,3,6], [1,4,7], [2,5,8], // Cols
+      [0,4,8], [2,4,6]           // Diags
+    ];
+
+    function checkWinner() {
+        for (const combo of wins) {
+            const [a,b,c] = combo;
+            if (board[a] && board[a] === board[b] && board[b] === board[c]) {
+                return board[a];
+            }
+        }
+        if (!board.includes("")) return "draw";
+        return null;
+    }
+
+    // Computer (X) makes a move
+    function cpuMove() {
+        if (gameover) return;
+        // Try to win, else try to block player's win, else pick random
+        let avail = [];
+        for (let i = 0; i < 9; i++) if (board[i] === "") avail.push(i);
+
+        // Try to win
+        for (let idx of avail) {
+            board[idx] = X;
+            if (checkWinner() === X) { placeMark(idx, X); return; }
+            board[idx] = "";
+        }
+        // Try to block
+        for (let idx of avail) {
+            board[idx] = O;
+            if (checkWinner() === O) { board[idx] = X; placeMark(idx, X); return; }
+            board[idx] = "";
+        }
+        // Otherwise pick random
+        let idx = avail[Math.floor(Math.random() * avail.length)];
+        placeMark(idx, X);
+    }
+
+    function placeMark(idx, mark) {
+        board[idx] = mark;
+        cells[idx].textContent = mark;
+        cells[idx].classList.add(mark.toLowerCase());
+        moves++;
+        let win = checkWinner();
+        if (win) {
+            gameover = true;
+            setTimeout(() => showResult(win), 470);
+        }
+        turn = (turn === X ? O : X);
+    }
+
+    // Click handlers
+    cells.forEach(cell => {
+        cell.addEventListener('click', function() {
+            if (gameover) return;
+            const idx = +cell.getAttribute('data-i');
+            if (board[idx] !== "" || turn !== O) return;
+            placeMark(idx, O);
+            if (!gameover) setTimeout(cpuMove, 420); // Delay for realism
+        });
+    });
+
+    function showResult(res) {
+        if (res === O) {
+            resultText.textContent = "You Win! 🎉";
+        } else if (res === X) {
+            resultText.textContent = "Computer Wins!";
+        } else {
+            resultText.textContent = "It's a Draw";
+        }
+        showPage(resultPage);
+    }
+
+    startBtn.onclick = function() {
+        resetGame();
+        showPage(gamePage);
+    };
+
+    resetBtn.onclick = function() {
+        resetGame();
+        showPage(gamePage);
+    };
+
+    // Start page on load
+    showPage(startPage);
+
+</script>
+</body>
+</html>
